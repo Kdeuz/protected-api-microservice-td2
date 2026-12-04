@@ -1,3 +1,4 @@
+mod auth;
 mod errors;
 mod handlers;
 mod http;
@@ -12,6 +13,7 @@ use crate::{repository::OrderRepo, service::OrderService};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    dotenvy::dotenv().ok();
     let pool = SqlitePool::connect("sqlite://pizzeria.db?mode=rwc").await?;
 
     sqlx::migrate!().run(&pool).await?;
