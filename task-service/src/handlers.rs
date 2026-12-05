@@ -3,6 +3,7 @@ use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use uuid::Uuid;
 
+use crate::auth::CurrentUser;
 use crate::{
     errors::ApiError,
     models::{CreateOrder, Order, PatchOrder, ReplaceOrder},
@@ -18,7 +19,10 @@ use crate::{
     ),
     tag = "orders"
 )]
-pub async fn list(State(service): State<OrderService>) -> Result<Json<Vec<Order>>, ApiError> {
+pub async fn list(
+    State(service): State<OrderService>,
+    _current_user: CurrentUser,
+) -> Result<Json<Vec<Order>>, ApiError> {
     let orders = service.list().await?;
     Ok(Json(orders))
 }

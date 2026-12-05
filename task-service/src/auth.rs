@@ -1,3 +1,11 @@
+use axum::{
+    extract::{FromRef, FromRequestParts},
+    http::{
+        StatusCode,
+        header::{self, AUTHORIZATION, WWW_AUTHENTICATE},
+    },
+    response::{IntoResponse, Response},
+};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +62,47 @@ impl JwtConfig {
             decoding_key,
             validation,
         })
+    }
+}
+
+pub struct CurrentUser {
+    pub sub: String,
+    pub roles: Vec<String>,
+}
+// We create an extractor
+impl<S> FromRequestParts<S> for CurrentUser
+where
+    S: Send + Sync,
+    JwtConfig: FromRef<S>,
+{
+    type Rejection = AuthError;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let header = parts.headers.get(AUTHORIZATION).ok_or(AuthError)?;
+        let header_str = header.to_str().map_err(|_| AuthError)?;
+        let token = header_str.strip_prefix("Bearer ").ok_or(AuthError)?;
+        let config = JwtConfig::from_ref(state);
+        let claims = config.verify(token).map_err(|_| AuthError {})?;
+        Ok(CurrentUser {
+            sub: claims.sub,
+            roles: claims.roles,
+        })
+    }
+}
+
+pub struct AuthError;
+
+impl IntoResponse for AuthError {
+    fn into_response(self) -> Response {
+        (
+            StatusCode::UNAUTHORIZED,
+            [(WWW_AUTHENTICATE, "Bearer")],
+            "Unauthorized access",
+        )
+            .into_response()
     }
 }
 
