@@ -40,6 +40,7 @@ pub async fn list(
 )]
 pub async fn get(
     State(service): State<OrderService>,
+    _current_user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Order>, ApiError> {
     let order = service.get(id).await?;
@@ -60,6 +61,7 @@ pub async fn get(
 )]
 pub async fn create(
     State(service): State<OrderService>,
+    _current_user: CurrentUser,
     Json(input): Json<CreateOrder>,
 ) -> Result<(StatusCode, [(header::HeaderName, String); 1], Json<Order>), ApiError> {
     let order = service.create(input).await?;
@@ -86,6 +88,7 @@ pub async fn create(
 )]
 pub async fn replace(
     State(service): State<OrderService>,
+    _current_user: CurrentUser,
     Path(id): Path<Uuid>,
     Json(input): Json<ReplaceOrder>,
 ) -> Result<Json<Order>, ApiError> {
@@ -108,6 +111,7 @@ pub async fn replace(
 )]
 pub async fn patch(
     State(service): State<OrderService>,
+    _current_user: CurrentUser,
     Path(id): Path<Uuid>,
     Json(input): Json<PatchOrder>,
 ) -> Result<Json<Order>, ApiError> {
@@ -128,6 +132,7 @@ pub async fn patch(
 )]
 pub async fn delete(
     State(service): State<OrderService>,
+    _current_user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     service.delete(id).await?;
