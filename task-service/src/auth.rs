@@ -69,6 +69,13 @@ pub struct CurrentUser {
     pub sub: String,
     pub roles: Vec<String>,
 }
+
+impl CurrentUser {
+    pub fn is_admin(&self) -> bool {
+        self.roles.iter().any(|r| r == "admin")
+    }
+}
+
 // We create an extractor
 impl<S> FromRequestParts<S> for CurrentUser
 where

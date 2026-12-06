@@ -10,20 +10,20 @@ use crate::{
     service::OrderService,
 };
 
-/// List all orders
+/// List the caller's orders (all of them for an admin)
 #[utoipa::path(
     get,
     path = "/orders",
     responses(
-        (status = 200, description = "All orders, newest first", body = [Order]),
+        (status = 200, description = "Visible orders, newest first", body = [Order]),
     ),
     tag = "orders"
 )]
 pub async fn list(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
 ) -> Result<Json<Vec<Order>>, ApiError> {
-    let orders = service.list().await?;
+    let orders = service.list(&user).await?;
     Ok(Json(orders))
 }
 
@@ -40,10 +40,10 @@ pub async fn list(
 )]
 pub async fn get(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Order>, ApiError> {
-    let order = service.get(id).await?;
+    let order = service.get(id, &user).await?;
     Ok(Json(order))
 }
 
@@ -61,10 +61,10 @@ pub async fn get(
 )]
 pub async fn create(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
     Json(input): Json<CreateOrder>,
 ) -> Result<(StatusCode, [(header::HeaderName, String); 1], Json<Order>), ApiError> {
-    let order = service.create(input).await?;
+    let order = service.create(input, &user).await?;
     let location = format!("/orders/{}", order.id);
     Ok((
         StatusCode::CREATED,
@@ -81,6 +81,7 @@ pub async fn create(
     request_body = ReplaceOrder,
     responses(
         (status = 200, description = "Order replaced", body = Order),
+        (status = 403, description = "Only an admin may change the status"),
         (status = 404, description = "Order not found"),
         (status = 422, description = "Empty pizza or qty outside 1..=20"),
     ),
@@ -88,11 +89,11 @@ pub async fn create(
 )]
 pub async fn replace(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
     Path(id): Path<Uuid>,
     Json(input): Json<ReplaceOrder>,
 ) -> Result<Json<Order>, ApiError> {
-    let order = service.replace(id, input).await?;
+    let order = service.replace(id, input, &user).await?;
     Ok(Json(order))
 }
 
@@ -104,6 +105,7 @@ pub async fn replace(
     request_body = PatchOrder,
     responses(
         (status = 200, description = "Order updated", body = Order),
+        (status = 403, description = "Only an admin may change the status"),
         (status = 404, description = "Order not found"),
         (status = 422, description = "Empty pizza or qty outside 1..=20"),
     ),
@@ -111,11 +113,11 @@ pub async fn replace(
 )]
 pub async fn patch(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
     Path(id): Path<Uuid>,
     Json(input): Json<PatchOrder>,
 ) -> Result<Json<Order>, ApiError> {
-    let order = service.patch(id, input).await?;
+    let order = service.patch(id, input, &user).await?;
     Ok(Json(order))
 }
 
@@ -132,9 +134,9 @@ pub async fn patch(
 )]
 pub async fn delete(
     State(service): State<OrderService>,
-    _current_user: CurrentUser,
+    user: CurrentUser,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    service.delete(id).await?;
+    service.delete(id, &user).await?;
     Ok(StatusCode::NO_CONTENT)
 }

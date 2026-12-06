@@ -21,6 +21,7 @@ pub struct Order {
     pub qty: u32,
     pub status: OrderStatus,
     pub created_at: DateTime<Utc>,
+    pub owner: String,
 }
 
 /// Body for POST /orders, e.g. {"pizza": "margherita", "qty": 2}

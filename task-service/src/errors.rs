@@ -25,6 +25,7 @@ impl IntoResponse for ApiError {
                 eprintln!("database error: {e}");
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal error")
             }
+            ServiceError::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
         };
         (status, message).into_response()
     }
